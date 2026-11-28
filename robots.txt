@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://meridian-38-five.vercel.app/sitemap.xml
+Sitemap: https://meridian-38-teal.vercel.app/sitemap.xml

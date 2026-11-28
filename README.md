@@ -5,7 +5,7 @@ One 3D body — a calibre, a dial, a case, a balance wheel, a crystal — orbite
 
 Live:
 
-- **Vercel** (production, full header set): https://meridian-38-five.vercel.app/
+- **Vercel** (production, full header set): https://meridian-38-teal.vercel.app/
 - **GitHub Pages** (mirror, no custom headers): https://oliviajohns5.github.io/meridian-38/
 
 ![The dial chapter](docs/shots/dial.png)
