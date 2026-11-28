@@ -25,7 +25,7 @@ addEventListener('unhandledrejection', e => { window.__ferr = 'rejection: ' + (e
 const body = document.body;
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 scrollTo(0, 0);
-body.classList.add('loading');
+body.classList.add('loading');   /* also set in the HTML so the loader covers the first paint */
 
 /* =====================================================================
  * GLSL — engraved line screens
@@ -89,13 +89,25 @@ void main(){
     float g = guilloche(p, 1.0, 7.0);
     tone = 0.07 + 0.10 * g + 0.18 * smoothstep(0.72, 1.03, r);
   } else if (uMode < 1.5) {              // case metal
-    tone = 0.20 + 0.16 * abs(n.z) + 0.26 * fres;
+    tone = 0.20 + 0.14 * abs(n.z) + 0.40 * fres;
   } else if (uMode < 2.5) {              // calibre plate: cotes de geneve
     float s = sin(az * 13.0 + length(p) * 12.0);
-    tone = 0.16 + 0.20 * (s * 0.5 + 0.5) + 0.18 * fres;
-  } else {                               // wheels / barrel: radial rays
+    tone = 0.07 + 0.10 * (s * 0.5 + 0.5) + 0.14 * fres;
+  } else if (uMode < 3.5) {              // wheels / barrel: radial rays
     float s = sin(az * 22.0);
-    tone = 0.14 + 0.24 * (s * 0.5 + 0.5) + 0.10 * fres;
+    tone = 0.30 + 0.34 * (s * 0.5 + 0.5) + 0.10 * fres;
+  } else if (uMode < 4.5) {              // strap: printed leather with two stitch rows
+    float hatch = sin(vObj.y * 150.0) * 0.5 + 0.5;
+    tone = 0.18 + 0.12 * hatch;
+    float st = (1.0 - smoothstep(0.014, 0.026, abs(abs(vObj.x) - 0.28))) * step(0.45, fract(vObj.y * 26.0));
+    tone += 0.26 * st;
+  } else if (uMode < 5.5) {              // crown: milled flutes
+    float f = abs(sin(atan(vObj.y, vObj.z) * 26.0));
+    tone = 0.20 + 0.40 * f + 0.12 * fres;
+  } else if (uMode < 6.5) {              // bridge: frosted, engraved
+    tone = 0.40 + 0.10 * fres + 0.04 * sin(length(p) * 46.0);
+  } else {                               // cock / regulator plate
+    tone = 0.54 + 0.08 * fres;
   }
 
   float e = engrave(gl_FragCoord.xy, tone);
@@ -222,6 +234,8 @@ const matCase = plateMat(1);
 const matDial = plateMat(0);
 const matCal = plateMat(2);
 const matWheel = plateMat(3);
+const matBridge = plateMat(6);
+const matCock = plateMat(7);
 const matCrystal = new THREE.ShaderMaterial({
   uniforms: { ...U, uOpacity: { value: 0 } },
   vertexShader: VERT_WORLD, fragmentShader: CRYSTAL_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide
@@ -230,48 +244,164 @@ const matInk = flatMat(0);
 const matBrass = flatMat(1);
 const matLume = flatMat(2);
 
-/* case + bezel + crown */
-const caseMesh = new THREE.Mesh(wall(1.12, 0.30), matCase); watch.add(caseMesh);
-const bezel = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.042, 10, 128), matCase);
-bezel.position.z = 0.15; watch.add(bezel);
-const crownGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.13, 20); crownGeo.rotateZ(Math.PI / 2);
-const crown = new THREE.Mesh(crownGeo, matCase); crown.position.set(1.16, 0.42, 0); watch.add(crown);
-const backPlate = new THREE.Mesh(disc(1.0, 0.02), matCase); backPlate.position.z = -0.17; watch.add(backPlate);
+/* ---------- case: turned on a lathe, chamfered, with lugs ---------- */
+const caseProfile = [
+  [0.00, -0.175], [0.86, -0.175], [0.98, -0.150], [1.045, -0.085],
+  [1.075, 0.000], [1.075, 0.075], [1.030, 0.130], [0.965, 0.152], [0.955, 0.152]
+].map(([r, h]) => new THREE.Vector2(r, h));
+const caseGeo = new THREE.LatheGeometry(caseProfile, 180);
+caseGeo.rotateX(Math.PI / 2);
+const caseMesh = new THREE.Mesh(caseGeo, matCase); watch.add(caseMesh);
 
-/* dial + indices + hands */
-const dial = new THREE.Mesh(new THREE.CircleGeometry(1.03, 160), matDial); dial.position.z = 0.166; watch.add(dial);
+const bezel = new THREE.Mesh(new THREE.TorusGeometry(1.045, 0.032, 14, 180), matCase);
+bezel.position.z = 0.126; watch.add(bezel);
 
-const indexGeo = new THREE.BoxGeometry(0.032, 0.20, 0.012);
+const backPlate = new THREE.Mesh(disc(0.93, 0.02), matCase); backPlate.position.z = -0.172; watch.add(backPlate);
+
+/* lugs: rounded and tapered, not boxes */
+const lugShape = new THREE.Shape();
+lugShape.moveTo(-0.098, 0);
+lugShape.bezierCurveTo(-0.098, 0.20, -0.086, 0.32, -0.042, 0.385);
+lugShape.quadraticCurveTo(0, 0.408, 0.042, 0.385);
+lugShape.bezierCurveTo(0.086, 0.32, 0.098, 0.20, 0.098, 0);
+lugShape.closePath();
+const lugGeo = new THREE.ExtrudeGeometry(lugShape, { depth: 0.115, bevelEnabled: true, bevelSize: 0.013, bevelThickness: 0.013, bevelSegments: 2, curveSegments: 12 });
+lugGeo.translate(0, 0, -0.0575);
+const addLug = (x, y, rot) => { const l = new THREE.Mesh(lugGeo, matCase); l.position.set(x, y, 0); l.rotation.z = rot; watch.add(l); };
+addLug(-0.30, 0.94, -0.075); addLug(0.30, 0.94, 0.075);
+addLug(-0.30, -0.94, Math.PI + 0.075); addLug(0.30, -0.94, Math.PI - 0.075);
+
+/* strap: printed leather leaving the frame, stitch rows in the shader */
+const barGeo = new THREE.CylinderGeometry(0.013, 0.013, 0.62, 12);
+barGeo.rotateZ(Math.PI / 2);
+[[1.01], [-1.01]].forEach(([y]) => {
+  const bar = new THREE.Mesh(barGeo, matBrass);
+  bar.position.set(0, y, -0.02);
+  watch.add(bar);
+});
+
+const matStrap = plateMat(4, { uNoCut: { value: 1 } });
+const makeStrap = (dir) => {
+  const s = new THREE.Shape();
+  const y0 = 1.02, y1 = 3.0, w0 = 0.335, w1 = 0.255;
+  s.moveTo(-w0, y0); s.lineTo(-w1, y1); s.lineTo(w1, y1); s.lineTo(w0, y0); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false });
+  g.translate(0, 0, -0.22);
+  if (dir < 0) g.rotateZ(Math.PI);
+  return new THREE.Mesh(g, matStrap);
+};
+const strapA = makeStrap(1), strapB = makeStrap(-1);
+watch.add(strapA, strapB);
+
+/* crown: milled, with a tube */
+const matCrown = plateMat(5, { uNoCut: { value: 1 } });
+const crownGeo = new THREE.CylinderGeometry(0.085, 0.082, 0.115, 48, 1);
+crownGeo.rotateZ(Math.PI / 2);
+const crown = new THREE.Mesh(crownGeo, matCrown);
+crown.position.set(1.13, 0, 0); watch.add(crown);
+const tubeGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.10, 24); tubeGeo.rotateZ(Math.PI / 2);
+const crownTube = new THREE.Mesh(tubeGeo, matCase); crownTube.position.set(1.05, 0, 0); watch.add(crownTube);
+
+/* ---------- dial: minute track, applied indices, printed text ---------- */
+const dial = new THREE.Mesh(new THREE.CircleGeometry(0.945, 200), matDial); dial.position.z = 0.152; watch.add(dial);
+
+const ticks = (() => {
+  const proto = new THREE.BoxGeometry(0.011, 0.056, 0.004);
+  const bp = proto.attributes.position.array, bn = proto.attributes.normal.array, bi = proto.index.array;
+  const verts = [], norms = [], idx = [];
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
+  const nm = new THREE.Matrix3(), axisZ = new THREE.Vector3(0, 0, 1), v = new THREE.Vector3();
+  let off = 0;
+  for (let i = 0; i < 60; i++) {
+    const a = -Math.PI / 2 + i * TAU / 60;
+    pos.set(Math.cos(a) * 0.885, Math.sin(a) * 0.885, 0.1565);
+    q.setFromAxisAngle(axisZ, a + Math.PI / 2);
+    scl.set(1, i % 5 === 0 ? 1.75 : 1, 1);
+    m4.compose(pos, q, scl);
+    nm.getNormalMatrix(m4);
+    for (let k = 0; k < bp.length; k += 3) {
+      v.set(bp[k], bp[k + 1], bp[k + 2]).applyMatrix4(m4); verts.push(v.x, v.y, v.z);
+      v.set(bn[k], bn[k + 1], bn[k + 2]).applyMatrix3(nm).normalize(); norms.push(v.x, v.y, v.z);
+    }
+    for (let k = 0; k < bi.length; k++) idx.push(bi[k] + off);
+    off += bp.length / 3;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(norms, 3));
+  g.setIndex(idx);
+  const mesh = new THREE.Mesh(g, matInk);
+  watch.add(mesh);
+  return mesh;
+})();
+
+const indexShape = new THREE.Shape();
+indexShape.moveTo(-0.021, -0.098); indexShape.lineTo(0.021, -0.098);
+indexShape.lineTo(0.021, 0.098); indexShape.lineTo(-0.021, 0.098);
+indexShape.closePath();
+const indexGeo = new THREE.ExtrudeGeometry(indexShape, { depth: 0.016, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.005, bevelSegments: 2 });
 for (let i = 0; i < 12; i++) {
   const a = -Math.PI / 2 + i * TAU / 12;
   const m = new THREE.Mesh(indexGeo, matInk);
-  m.position.set(Math.cos(a) * 0.86, Math.sin(a) * 0.86, 0.176);
-  m.rotation.z = -a + Math.PI / 2;
-  m.scale.setScalar(i % 3 === 0 ? 1.18 : 1);
+  m.position.set(Math.cos(a) * 0.775, Math.sin(a) * 0.775, 0.156);
+  m.rotation.z = a + Math.PI / 2;
+  m.scale.setScalar(i % 3 === 0 ? 1.34 : 1);
   watch.add(m);
 }
-const hub = new THREE.Mesh(disc(0.05, 0.03), matInk); hub.position.z = 0.19; watch.add(hub);
 
-const hand = (w, len, z) => {
-  const g = new THREE.BoxGeometry(w, len, 0.012);
-  g.translate(0, len / 2 - 0.05, 0);
-  const m = new THREE.Mesh(g, matInk);
-  m.position.z = z;
+/* printed dial text, generated on a canvas */
+const printMats = [], prints = [];
+function dialPrint(text, px, w, h, y) {
+  const cv = document.createElement('canvas'); cv.width = 384; cv.height = 96;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `600 ${px}px "Plex Mono", ui-monospace, monospace`;
+  g.fillText(text, 192, 52);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 4;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, color: C.ink.clone(), depthWrite: false });
+  printMats.push(mat);
+  prints.push(null);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  m.position.set(0, y, 0.1565);
   watch.add(m);
+  prints[prints.length - 1] = m;
   return m;
-};
-const hourHand = hand(0.05, 0.52, 0.186);
-const minuteHand = hand(0.036, 0.80, 0.196);
+}
+dialPrint('MERIDIAN', 52, 0.66, 0.165, 0.50);
+dialPrint('CAL. M-38', 40, 0.40, 0.100, 0.375);
+dialPrint('HAND-WOUND', 34, 0.46, 0.115, -0.46);
+
+/* ---------- hands: leaf shaped, applied, plus a beating seconds hand ---------- */
+function leafGeo(len, wid) {
+  const s = new THREE.Shape();
+  s.moveTo(-wid / 2, 0);
+  s.quadraticCurveTo(-wid * 0.66, len * 0.5, 0, len);
+  s.quadraticCurveTo(wid * 0.66, len * 0.5, wid / 2, 0);
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.011, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 12 });
+  g.translate(0, 0.045, 0);
+  return g;
+}
+const hourHand = new THREE.Mesh(leafGeo(0.40, 0.088), matInk); hourHand.position.z = 0.176; watch.add(hourHand);
+const minuteHand = new THREE.Mesh(leafGeo(0.64, 0.060), matInk); minuteHand.position.z = 0.190; watch.add(minuteHand);
+const secGeo = new THREE.BoxGeometry(0.010, 0.72, 0.005); secGeo.translate(0, 0.29, 0);
+const secondHand = new THREE.Mesh(secGeo, matBrass); secondHand.position.z = 0.202; watch.add(secondHand);
+const hub = new THREE.Mesh(disc(0.043, 0.02), matBrass); hub.position.z = 0.207; watch.add(hub);
 
 /* calibre: mainplate with cotes de geneve, barrel, train, jewels, bridge */
-const plate = new THREE.Mesh(disc(1.01, 0.05), matCal); plate.position.z = -0.075; watch.add(plate);
-const bridge = new THREE.Mesh(disc(0.90, 0.03), matCal); bridge.position.z = -0.030; watch.add(bridge);
+const plate = new THREE.Mesh(disc(0.93, 0.05), matCal); plate.position.z = -0.075; watch.add(plate);
+const bridge = new THREE.Mesh(new THREE.RingGeometry(0.40, 0.82, 128), matBridge); bridge.position.z = -0.026; watch.add(bridge);
+const cock = new THREE.Mesh(new THREE.CircleGeometry(0.36, 72), matCock); cock.position.set(0.44, -0.36, -0.012); watch.add(cock);
 
 const matSection = plateMat(2, { uNoCut: { value: 1 } });
-const section = new THREE.Mesh(disc(1.0, 0.04), matSection); section.position.z = -0.125; watch.add(section);
+const section = new THREE.Mesh(disc(0.92, 0.04), matSection); section.position.z = -0.125; watch.add(section);
 
 /* the two walls of the cut, so the section reads as metal rather than a hole */
-const wallGeo = new THREE.PlaneGeometry(1.0, 0.16);
+const wallGeo = new THREE.PlaneGeometry(0.92, 0.16);
 wallGeo.rotateX(-Math.PI / 2);
 wallGeo.translate(0.5, 0, 0);
 const wallA = new THREE.Mesh(wallGeo, matSection);
@@ -306,6 +436,43 @@ const wheels = [];
   j.position.set(x, y, -0.012);
   watch.add(j);
 });
+
+/* engraved outlines: a 1px ink line round every round part does the work of shading */
+const inkCircle = (r, x, y, z, seg = 96, op = 0.9) => {
+  const pts = [];
+  for (let i = 0; i <= seg; i++) { const a = i / seg * TAU; pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0)); }
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color: C.ink, transparent: true, opacity: op }));
+  l.position.set(x, y, z);
+  return l;
+};
+
+/* more of the movement: ratchet, click, regulator, screws */
+const calibreExtras = new THREE.Group();
+watch.add(calibreExtras);
+{
+  const ratchet = new THREE.Mesh(disc(0.30, 0.03, 96), matWheel); ratchet.position.set(-0.26, 0.24, 0.022); calibreExtras.add(ratchet);
+  const clickArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.034, 0.02), matCal);
+  clickArm.position.set(-0.04, 0.44, 0.02); clickArm.rotation.z = -0.55; calibreExtras.add(clickArm);
+  const regulator = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.026, 0.016), matCal);
+  regulator.position.set(0.28, -0.20, 0.04); regulator.rotation.z = 0.7; calibreExtras.add(regulator);
+  const crownWheel = new THREE.Mesh(disc(0.16, 0.03, 48), matWheel); crownWheel.position.set(0.30, 0.30, 0.03); calibreExtras.add(crownWheel);
+  /* outlines */
+  calibreExtras.add(inkCircle(0.93, 0, 0, 0.045));
+  calibreExtras.add(inkCircle(0.82, 0, 0, 0.03, 96, 0.95));
+  calibreExtras.add(inkCircle(0.40, 0, 0, 0.03, 96, 0.95));
+  calibreExtras.add(inkCircle(0.40, -0.26, 0.24, 0.075));
+  calibreExtras.add(inkCircle(0.30, -0.26, 0.24, 0.045));
+  calibreExtras.add(inkCircle(0.36, 0.44, -0.36, 0.02));
+  calibreExtras.add(inkCircle(0.28, 0.44, -0.36, 0.075));
+  calibreExtras.add(inkCircle(0.24, 0.30, -0.12, 0.02));
+  calibreExtras.add(inkCircle(0.20, -0.02, -0.34, 0.02));
+  calibreExtras.add(inkCircle(0.16, -0.30, -0.40, 0.02));
+  [[0.62, 0.30], [0.20, -0.62], [-0.55, 0.15], [-0.15, 0.60], [0.60, -0.62], [-0.66, -0.34]].forEach(([x, y]) => {
+    const sc = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 8), matBrass);
+    sc.position.set(x, y, 0.026); calibreExtras.add(sc);
+  });
+}
 
 /* balance wheel + hairspring: the part that decides the rate */
 const balance = new THREE.Group();
@@ -343,25 +510,25 @@ const tape = (() => {
 watch.add(tape);
 
 /* crystal: box-domed sapphire */
-const capTheta = Math.asin(1.06 / 4.0);
+const capTheta = Math.asin(0.95 / 4.0);
 const capGeo = new THREE.SphereGeometry(4.0, 96, 28, 0, TAU, 0, capTheta);
 capGeo.rotateX(Math.PI / 2);
 const crystal = new THREE.Mesh(capGeo, matCrystal);
-crystal.position.z = 0.166 - 4.0 * Math.cos(capTheta);
+crystal.position.z = 0.152 - 4.0 * Math.cos(capTheta);
 watch.add(crystal);
 
 /* lume plots */
 const lumeDots = [];
 for (let i = 0; i < 12; i++) {
   const a = -Math.PI / 2 + i * TAU / 12;
-  const d = new THREE.Mesh(new THREE.CircleGeometry(0.036, 18), matLume);
-  d.position.set(Math.cos(a) * 0.86, Math.sin(a) * 0.86, 0.182);
+  const d = new THREE.Mesh(new THREE.CircleGeometry(0.030, 18), matLume);
+  d.position.set(Math.cos(a) * 0.775, Math.sin(a) * 0.775, 0.166);
   watch.add(d);
   lumeDots.push(d);
 }
 
 /* water pressure, converging on the case */
-const NP = REDUCE ? 220 : 640;
+const NP = REDUCE ? 180 : 440;
 const P = { pos: new Float32Array(NP * 3), vel: new Float32Array(NP * 3), len: new Float32Array(NP) };
 const pressGeo = new THREE.BufferGeometry();
 const pressPos = new Float32Array(NP * 6);
@@ -371,12 +538,12 @@ const pressure = new THREE.LineSegments(pressGeo, pressMat);
 pressure.frustumCulled = false;
 scene.add(pressure);
 function spawn(i, warm) {
-  const a = Math.random() * TAU, r = warm ? 1.3 + Math.random() * 2.0 : 2.4 + Math.random() * 1.4;
+  const a = Math.random() * TAU, r = warm ? 1.25 + Math.random() * 1.6 : 1.9 + Math.random() * 1.3;
   const z = (Math.random() - 0.5) * 0.9;
   P.pos[i * 3] = Math.cos(a) * r; P.pos[i * 3 + 1] = Math.sin(a) * r; P.pos[i * 3 + 2] = z;
   const sp = 1.1 + Math.random() * 1.2;
   P.vel[i * 3] = -Math.cos(a) * sp; P.vel[i * 3 + 1] = -Math.sin(a) * sp; P.vel[i * 3 + 2] = -z * 0.25;
-  P.len[i] = 0.10 + Math.random() * 0.28;
+  P.len[i] = 0.16 + Math.random() * 0.42;
 }
 for (let i = 0; i < NP; i++) spawn(i, true);
 
@@ -405,19 +572,19 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 const DEF = {
   cam: [0, 0, 5.6], tgt: [0, 0, 0], rot: 0,
   dial: 1, calibre: 0, cut: 0, balance: 0, crystal: 0, press: 0, lume: 0, invert: 0, tape: 0,
-  sway: 0.05, tilt: 0.05, light: [-0.4, 0.7, 0.75], ca: 0.0012, dust: 0.2,
+  sway: 0.05, tilt: 0.05, light: [-0.4, 0.7, 0.75], ca: 0.0012, dust: 0.2, strap: 0,
   top: [237, 230, 214], bot: [214, 205, 186]
 };
 const K = [
-  { cam: [0, 0, 8.6], tgt: [0, -0.18, 0], rot: 0, dial: 1 },
+  { cam: [0, 0, 8.6], tgt: [0, -0.30, 0], rot: 0, dial: 1 },
   { cam: [0, 0, 11.4], tgt: [0, 0, 0], rot: 0.14, dial: 1, dust: 0.55, ca: 0.0022 },
   { cam: [0.82, 1.15, 7.9], tgt: [1.55, 0.02, 0.15], rot: 0.04, dial: 1 },
-  { cam: [5.2, -2.1, 5.2], tgt: [-1.55, 0, 0], rot: 0.62, dial: 1, press: 1, ca: 0.0018, top: [226, 224, 220], bot: [196, 201, 206] },
-  { cam: [0.70, -0.95, 8.2], tgt: [1.50, -0.02, -0.10], rot: 1.30, dial: 0, calibre: 1, cut: 1.05, ca: 0.0014, top: [240, 228, 204], bot: [214, 196, 166] },
-  { cam: [3.60, -3.44, 5.9], tgt: [-1.45, -0.36, 0.05], rot: 0.78, dial: 0, calibre: 1, balance: 1, tape: 1 },
+  { cam: [5.2, -2.1, 5.2], tgt: [-1.55, 0, 0], rot: 0.62, dial: 1, press: 1, strap: 0.95, ca: 0.0018, top: [226, 224, 220], bot: [196, 201, 206] },
+  { cam: [0.70, -0.95, 8.2], tgt: [1.50, -0.02, -0.10], rot: 0.30, strap: 0, dial: 0, calibre: 1, cut: 1.05, ca: 0.0014, top: [240, 228, 204], bot: [214, 196, 166] },
+  { cam: [3.60, -3.44, 5.9], tgt: [-1.45, -0.36, 0.05], rot: 0.32, strap: 0.30, dial: 0, calibre: 1, balance: 1, tape: 1 },
   { cam: [1.26, 2.40, 7.6], tgt: [1.50, 0.06, 0.14], rot: 0.18, dial: 1, crystal: 1, ca: 0.0014, top: [242, 238, 228], bot: [212, 214, 214] },
   { cam: [0, 0, 9.2], tgt: [-1.20, -0.1, 0], rot: 0, dial: 1, lume: 1, invert: 1, ca: 0.0012, dust: 0.35, top: [14, 22, 38], bot: [6, 10, 18] },
-  { cam: [0, 0, 8.6], tgt: [0, -0.18, 0], rot: 0, dial: 1 }
+  { cam: [0, 0, 8.6], tgt: [0, -0.30, 0], rot: 0, dial: 1 }
 ];
 K.push({ ...K[LAST] });
 const KEYS = K.map((o, i) => ({ ...DEF, ...o, p: STOPS[i] }));
@@ -471,13 +638,13 @@ const chapters = $$('.ch').map(el => ({
 /* dimension callouts, projected from 3D */
 const pinsEl = $('#pins');
 const PINS = [
-  { v: new THREE.Vector3(0.86 * Math.cos(-0.9), 0.86 * Math.sin(-0.9), 0.176), ch: 2, t: 'Ø 38.0 MM', s: 'Case across' },
-  { v: new THREE.Vector3(1.12, 0.30, 0.02), ch: 3, t: '10.4 MM', s: 'Thickness' },
+  { v: new THREE.Vector3(0.775 * Math.cos(-0.9), 0.775 * Math.sin(-0.9), 0.166), ch: 2, t: 'Ø 38.0 MM', s: 'Case across' },
+  { v: new THREE.Vector3(1.075, 0.28, 0.02), ch: 3, t: '10.4 MM', s: 'Thickness' },
   { v: new THREE.Vector3(-0.26, 0.24, -0.05), ch: 4, t: 'Barrel', s: '42 h from one barrel', left: true },
   { v: new THREE.Vector3(-0.02, -0.34, -0.09), ch: 4, t: 'Train', s: '4 wheels, 21 jewels', left: true },
   { v: new THREE.Vector3(0.44, -0.36, -0.02), ch: 5, t: '28,800 vph', s: 'Balance / 4 Hz' },
-  { v: new THREE.Vector3(0.0, 1.03, 0.30), ch: 6, t: '1.4 MM', s: 'Box sapphire dome' },
-  { v: new THREE.Vector3(-0.86, 0.0, 0.18), ch: 7, t: 'BGW9', s: 'Three coats, by hand' }
+  { v: new THREE.Vector3(0.0, 0.95, 0.29), ch: 6, t: '1.4 MM', s: 'Box sapphire dome' },
+  { v: new THREE.Vector3(-0.775, 0.0, 0.166), ch: 7, t: 'BGW9', s: 'Three coats, by hand' }
 ].map(p => {
   const el = document.createElement('div');
   el.className = p.left ? 'pin left' : 'pin';
@@ -642,7 +809,7 @@ let loadStart = 0, loaded = false, intro = 0;
 const v3 = new THREE.Vector3();
 let last = performance.now(), time = 0, msAvg = 0, slowFrames = 0, downgraded = false;
 const rot = { x: 0, v: 0, lean: 0, speed: 0, drift: 0, init: false };
-let pScroll = 0, flagged = 0;
+let pScroll = 0, flagged = 0, handT = 0, nightNow = false;
 const toCSS = a => `rgb(${a[0] | 0},${a[1] | 0},${a[2] | 0})`;
 const bgEl = $('#bg');
 let lastBg = '';
@@ -705,18 +872,28 @@ function frame(now) {
   const sv = REDUCE ? 0 : clamp(vel * 0.0016, -0.12, 0.12);
   rot.lean += (sv - rot.lean) * Math.min(1, dt * 5);
   const sway = REDUCE ? 0 : S.sway * Math.sin(time * 0.3) + S.sway * 0.35 * Math.sin(time * 0.71);
-  watch.rotation.set(S.tilt + sway * 0.3 + rot.lean, sway + rot.x + userSpin, -rot.lean * 0.4);
+  const par = FINE && !REDUCE ? 1 : 0;
+  const pxo = (ptr.x / W - 0.5) * 0.07 * par, pyo = (ptr.y / H - 0.5) * 0.05 * par;
+  watch.rotation.set(S.tilt + sway * 0.3 + rot.lean + pyo, sway + rot.x + userSpin + pxo, -rot.lean * 0.4);
   rot.speed = Math.abs(rot.v) + Math.abs(spinVel) * 24;
 
   /* part weights */
   const showDial = S.dial > 0.02;
-  dial.visible = showDial;
+  dial.visible = ticks.visible = showDial;
+  prints.forEach(p => { if (p) p.visible = showDial; });
   matInk.uniforms.uOpacity.value = S.dial;
-  matLume.uniforms.uOpacity.value = S.dial * clamp(S.lume * 1.2, 0, 1);
-  hourHand.visible = minuteHand.visible = hub.visible = showDial;
+  const lumePulse = 0.82 + 0.18 * Math.sin(time * 1.6);
+  matLume.uniforms.uOpacity.value = S.dial * clamp(S.lume * 1.2, 0, 1) * (S.lume > 0.05 ? lumePulse : 1);
+  hourHand.visible = minuteHand.visible = secondHand.visible = hub.visible = showDial;
   lumeDots.forEach(d => { d.visible = S.lume > 0.02; });
+  if (nightNow !== (S.invert > 0.5)) { nightNow = S.invert > 0.5; printMats.forEach(m => m.color.copy(nightNow ? C.lume : C.ink)); }
 
-  plate.visible = bridge.visible = barrel.visible = barrelSpiral.visible = section.visible = S.calibre > 0.02;
+  calibreExtras.visible = S.calibre > 0.02;
+  plate.visible = bridge.visible = cock.visible = barrel.visible = barrelSpiral.visible = section.visible = S.calibre > 0.02;
+  const strapK = Math.max(0.001, S.strap);
+  strapA.visible = strapB.visible = S.strap > 0.02;
+  strapA.scale.y = strapB.scale.y = strapK;
+
   const cutOpen = S.cut > 0.02;
   wallA.visible = wallB.visible = cutOpen;
   if (cutOpen) {
@@ -737,16 +914,28 @@ function frame(now) {
   crystal.visible = S.crystal > 0.02;
   matCrystal.uniforms.uOpacity.value = S.crystal;
 
-  /* clock hands: real local time */
+  /* clock hands: real local time, set themselves on load */
   const nowD = new Date();
   const mins = nowD.getMinutes() + nowD.getSeconds() / 60;
   const hrs = (nowD.getHours() % 12) + mins / 60;
-  minuteHand.rotation.z = -(mins / 60) * TAU;
-  hourHand.rotation.z = -(hrs / 12) * TAU;
+  handT = Math.min(1, handT + dt / 1.8);
+  const setK = 1 - Math.pow(1 - handT, 3);
+  minuteHand.rotation.z = -(mins / 60) * TAU * setK;
+  hourHand.rotation.z = -(hrs / 12) * TAU * setK;
+  const beatSec = Math.floor(nowD.getSeconds() * 8 + nowD.getMilliseconds() / 125) / 8;
+  secondHand.rotation.z = -((beatSec % 60) / 60) * TAU * setK;
 
-  /* balance: 4 Hz, 8 beats a second */
+  /* balance: 4 Hz, 8 beats a second; hairspring breathes with it */
   const amp = REDUCE ? 0 : 2.5;
   balance.rotation.z = Math.sin(time * TAU * 4) * amp;
+  hairspring.rotation.z = balance.rotation.z * 0.42;
+  const hb = 1 + (REDUCE ? 0 : 0.035 * Math.sin(time * TAU * 4 + 1.2));
+  hairspring.scale.set(hb, hb, 1);
+
+  /* the train turns, the mainspring unwinds slowly */
+  barrel.rotation.z += dt * (REDUCE ? 0 : 0.05);
+  barrelSpiral.rotation.z -= dt * (REDUCE ? 0 : 0.09);
+  wheels.forEach((w, i) => { w.rotation.z += dt * (REDUCE ? 0 : 0.22 + i * 0.18); });
 
   /* shared print uniforms */
   U.uTime.value = time;
@@ -758,7 +947,7 @@ function frame(now) {
   dust.material.opacity = S.dust * 0.4;
 
   /* pressure streams */
-  pressMat.opacity = S.press * 0.55;
+  pressMat.opacity = S.press * 0.42;
   pressure.visible = S.press > 0.01;
   if (pressure.visible) {
     const run = REDUCE ? 0.4 : 1;

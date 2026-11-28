@@ -71,9 +71,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   position:absolute;right:var(--g);bottom:calc(var(--g) + 30px);display:flex;align-items:flex-end;gap:6px;
   font-family:'Plex Mono';font-size:9px;letter-spacing:.1em;color:var(--ink-3);
 }
-.scalebar i{display:block;width:96px;height:6px;border:1px solid var(--ink-3);border-top:0}
-.scalebar span:nth-child(2),.scalebar span:nth-child(3){display:none}
-.scalebar::after{content:""}
+.scalebar i{position:relative;display:block;width:104px;height:1px;background:var(--ink-3)}
+.scalebar i::before,.scalebar i::after{content:"";position:absolute;top:-3px;width:1px;height:7px;background:var(--ink-3)}
+.scalebar i::before{left:0}
+.scalebar i::after{right:0}
+.scalebar .lbl{font-size:9px;letter-spacing:.08em;line-height:1}
 
 /* ---------- type ---------- */
 .display,.big,.hero-title,.thesis{
