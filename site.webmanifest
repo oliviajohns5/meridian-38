@@ -1,0 +1,15 @@
+{
+  "name": "MERIDIAN\u201438",
+  "short_name": "Meridian 38",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#EDE6D6",
+  "theme_color": "#EDE6D6",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

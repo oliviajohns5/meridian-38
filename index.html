@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MERIDIAN—38 · Calibre M-38</title>
+<meta name="description" content="A hand-wound mechanical watch drawn in line and printed in ink. 38.0 mm, 42-hour reserve, 28,800 vph, 200 numbered pieces.">
+<meta name="author" content="Meridian">
+<meta name="theme-color" content="#EDE6D6">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://meridian-38.vercel.app/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MERIDIAN—38">
+<meta property="og:url" content="https://meridian-38.vercel.app/">
+<meta property="og:title" content="MERIDIAN—38 · Calibre M-38">
+<meta property="og:description" content="A hand-wound mechanical watch, drawn in line and printed in ink. 200 numbered pieces.">
+<meta property="og:image" content="https://meridian-38.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_GB">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MERIDIAN—38 · Calibre M-38">
+<meta name="twitter:description" content="A hand-wound mechanical watch, drawn in line and printed in ink.">
+<meta name="twitter:image" content="https://meridian-38.vercel.app/og.jpg">
+
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/plexmono-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="vendor/three.module.js">
+<script src="vendor/lenis.min.js" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "Meridian 38",
+  "brand": { "@type": "Brand", "name": "Meridian" },
+  "description": "Hand-wound mechanical watch, 38.0 mm 316L case, calibre M-38, 42-hour power reserve, 28,800 vph, 200 numbered pieces.",
+  "material": "316L stainless steel, box-domed sapphire, shell cordovan",
+  "offers": { "@type": "Offer", "availability": "https://schema.org/PreOrder" }
+}
+</script>
+</head>
+<body>
+
+<!-- ink pressure filters: type is over-inked and breaks, never faded -->
+<svg class="defs" aria-hidden="true" width="0" height="0"><defs id="inkDefs"></defs></svg>
+
+<div id="bg" aria-hidden="true"></div>
+<div id="behind" aria-hidden="true">
+  <p class="plate">PLATE <span id="plateNo">I</span> / VI</p>
+  <div class="scalebar"><i></i><span>0</span><span>5</span><span>10 CM</span></div>
+</div>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<main id="content">
+<div id="chapters">
+
+  <section class="ch ch-hero" data-ch="0" aria-label="Arrival">
+    <p class="kicker">First series / 200 numbered<br>Hand-wound · 38.0 mm</p>
+    <h1 class="hero-title">Meridian 38</h1>
+    <p class="hero-line">A hand-wound mechanical watch, drawn in line and printed in ink.</p>
+  </section>
+
+  <section class="ch ch-thesis" data-ch="1" aria-label="The premise">
+    <h2 class="thesis ink">Measured, not<br>manufactured.</h2>
+  </section>
+
+  <section class="ch ch-dial" data-ch="2" aria-label="I. The dial">
+    <p class="label"><i></i>I. Dial / legibility</p>
+    <h2 class="big ink">The dial is a<br>reading surface.</h2>
+    <p class="copy">Every index is engraved to 0.02&nbsp;mm and filled with matte ink. At arm&rsquo;s length the numbers disappear and only the positions remain.</p>
+    <p class="copy">No date window, no logo stack, no texture for texture&rsquo;s sake. Two hands, twelve indices, one line of type.</p>
+  </section>
+
+  <section class="ch ch-case" data-ch="3" aria-label="II. The case">
+    <p class="label"><i></i>II. Case / the seal</p>
+    <h2 class="big ink">If the movement<br>is the argument,</h2>
+    <p class="copy">the case is the promise. 316L steel, 38.0&nbsp;mm across, 10.4&nbsp;mm thick, rated to 100&nbsp;m.</p>
+    <p class="copy">A screw-down crown, a sapphire back, and a gasket that costs more than it looks. Everything here exists to keep something else alive.</p>
+  </section>
+
+  <section class="ch ch-calibre" data-ch="4" aria-label="III. The calibre">
+    <p class="label"><i></i>III. Calibre M&#8209;38</p>
+    <h2 class="big ink">A spring, and<br>a set of gears.</h2>
+    <p class="copy">Hand-wound, 42 hours from a single barrel. 148 parts, 21 jewels, 3.8&nbsp;mm tall.</p>
+    <p class="copy">Open it and that is all it is. The whole trick is stored energy, released at a rate you can set.</p>
+    <dl class="readout">
+      <div><dt>Barrel</dt><dd>1</dd></div>
+      <div><dt>Reserve</dt><dd>42 h</dd></div>
+      <div><dt>Height</dt><dd>3.8 mm</dd></div>
+    </dl>
+  </section>
+
+  <section class="ch ch-escapement" data-ch="5" aria-label="IV. The escapement">
+    <p class="label"><i></i>IV. Escapement / the rate</p>
+    <h2 class="big ink">Eight beats<br>a second.</h2>
+    <p class="copy">28,800 per hour, 691,200 a day, and the rate is only ever as good as the last adjustment.</p>
+    <p class="copy">On the timing machine it holds &minus;1/+3&nbsp;seconds a day. That number is printed on the certificate. If it drifts, we regulate the watch. We do not retype the certificate.</p>
+    <dl class="readout">
+      <div><dt>Beat</dt><dd>28,800</dd></div>
+      <div><dt>Rate</dt><dd>&minus;1/+3</dd></div>
+      <div><dt>Amplitude</dt><dd>285&deg;</dd></div>
+    </dl>
+  </section>
+
+  <section class="ch ch-crystal" data-ch="6" aria-label="V. The crystal">
+    <p class="label"><i></i>V. Crystal / the window</p>
+    <h2 class="big ink">It should bend<br>nothing.</h2>
+    <p class="copy">Box-domed sapphire, antireflective on the underside only. It should bend light without bending the dial.</p>
+    <p class="copy">The dome is 1.4&nbsp;mm at its crest. From the side it is the first thing you notice; from above it should not exist.</p>
+  </section>
+
+  <section class="ch ch-lume" data-ch="7" aria-label="VI. The lume">
+    <p class="label"><i></i>VI. Lume / 03:00</p>
+    <h2 class="big ink">Readability is<br>a standard.</h2>
+    <p class="copy">At 21:00 the dial changes job. Super-LumiNova BGW9 on the indices and hands, applied by hand in three passes.</p>
+    <p class="copy">Not a mood. You should be able to tell the time at three in the morning without your glasses.</p>
+    <dl class="readout">
+      <div><dt>Lume</dt><dd>BGW9</dd></div>
+      <div><dt>Standard</dt><dd>ISO 3157</dd></div>
+      <div><dt>Readable</dt><dd>03:00</dd></div>
+    </dl>
+  </section>
+
+  <section class="ch ch-spec" data-ch="8" aria-label="Specification">
+    <article class="spec-card">
+      <p class="spec-k">Calibre M&#8209;38 / specification</p>
+      <dl class="spec-list">
+        <div><dt>Movement</dt><dd>M&#8209;38, hand-wound</dd></div>
+        <div><dt>Frequency</dt><dd>28,800 vph</dd></div>
+        <div><dt>Reserve</dt><dd>42 h</dd></div>
+        <div><dt>Case</dt><dd>316L, 38.0 mm</dd></div>
+        <div><dt>Water resistance</dt><dd>100 m</dd></div>
+        <div><dt>Crystal</dt><dd>Box sapphire</dd></div>
+        <div><dt>Strap</dt><dd>Shell cordovan, 20/16</dd></div>
+        <div><dt>Production</dt><dd>200, numbered</dd></div>
+        <div><dt>Price</dt><dd>On request</dd></div>
+      </dl>
+      <p class="spec-rule">Every copy is regulated by hand before it leaves.</p>
+      <a class="cta" href="mailto:atelier@meridian.watch?subject=Meridian%2038%20%E2%80%94%20reservation">Reserve a fitting &rarr;</a>
+      <span class="regmark tl"></span><span class="regmark tr"></span>
+      <span class="regmark bl"></span><span class="regmark br"></span>
+    </article>
+    <p class="spec-foot"><span>Est. 2026</span><span>First series</span><span>&copy; Meridian</span></p>
+  </section>
+
+</div>
+</main>
+
+<div id="pins" aria-hidden="true"></div>
+
+<header class="hud" id="hud">
+  <a class="mark" href="#" id="home">MERIDIAN<i class="balance"></i>38</a>
+  <nav class="nav">
+    <button id="indexBtn" aria-expanded="false" aria-controls="index">Index</button>
+    <a class="cta-sm" href="mailto:atelier@meridian.watch?subject=Meridian%2038%20%E2%80%94%20reservation">Reserve</a>
+  </nav>
+  <div class="corner c-tl" id="cTL"></div>
+  <div class="corner c-tr" id="cTR"></div>
+  <div class="corner c-bl" id="cBL"></div>
+  <div class="corner c-br" id="cBR"></div>
+  <div class="chap"><b id="chapN">00</b><span id="chapName">Arrival</span></div>
+  <div class="scrollhint" id="scrollHint">Scroll / or use the index</div>
+  <div class="cross" id="cross" aria-hidden="true">
+    <i class="cx"></i><i class="cy"></i>
+    <span class="cross-x" id="crossX"></span>
+    <span class="cross-y" id="crossY"></span>
+  </div>
+</header>
+
+<div id="grain" aria-hidden="true"></div>
+
+<section id="index" role="dialog" aria-modal="true" aria-label="Index" hidden>
+  <ol id="indexList"></ol>
+  <p class="index-foot">One body, nine chapters, one camera</p>
+</section>
+
+<div id="loader" aria-hidden="true">
+  <p class="ld-k">Printing the plate</p>
+  <p class="ld-n"><span id="ldN">00</span><span class="pct">%</span></p>
+  <p class="ld-s">MERIDIAN—38</p>
+</div>
+
+<div id="track" aria-hidden="true"></div>
+
+<noscript><p class="noscript">MERIDIAN—38. A hand-wound mechanical watch, 38.0&nbsp;mm, 200 numbered pieces. Specification and reservations: atelier@meridian.watch.</p></noscript>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>
