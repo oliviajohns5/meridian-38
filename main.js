@@ -652,6 +652,8 @@ function sample(p) {
 
 /* the body is centred inside the gap in the wordmark, measured from the DOM */
 function heroFrame() {
+  /* on narrow screens the body sits below the wordmark instead of inside it */
+  if (innerWidth < 760) return { cam: [0, 0.52, 10.4], tgt: [0, 0.52, 0] };
   const gapEl = $('#gap');
   const g = gapEl ? gapEl.getBoundingClientRect() : null;
   if (!g || !g.width) return { cam: [0, 0, 8.6], tgt: [0, -0.3, 0] };
