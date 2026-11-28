@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const PORT = Number(process.env.PORT) || 5178;
+const HOST = process.env.HOST || '127.0.0.1';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -43,4 +44,4 @@ http.createServer(async (req, res) => {
     res.writeHead(404, { ...SEC, 'content-type': 'text/html; charset=utf-8' });
     res.end(nf);
   }
-}).listen(PORT, '127.0.0.1', () => console.log(`MERIDIAN-38 on http://127.0.0.1:${PORT}`));
+}).listen(PORT, HOST, () => console.log(`MERIDIAN-38 on http://${HOST}:${PORT}`));
