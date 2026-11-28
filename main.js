@@ -37,7 +37,7 @@ uniform float uCell;
 float band(vec2 px, float tone, float ang){
   float s = sin(ang), c = cos(ang);
   float u = (c*px.x - s*px.y) / uCell;
-  float w = 0.10 + 0.44 * clamp(tone, 0.0, 1.0);
+  float w = 0.07 + 0.36 * clamp(tone, 0.0, 1.0);
   float d = abs(fract(u) - 0.5);
   float aa = max(fwidth(u) * 0.85, 0.02);
   return smoothstep(w*0.5 + aa, w*0.5 - aa, d);
@@ -84,15 +84,23 @@ void main(){
   float fres = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 2.2);
   float tone;
 
-  if (uMode < 0.5) {                     // dial
+  if (uMode < 0.5) {                     // dial: sunray brushing, guilloche ring, minute band
     float r = length(p);
-    float g = guilloche(p, 1.0, 7.0);
-    tone = 0.07 + 0.10 * g + 0.18 * smoothstep(0.72, 1.03, r);
-  } else if (uMode < 1.5) {              // case metal
-    tone = 0.20 + 0.14 * abs(n.z) + 0.40 * fres;
-  } else if (uMode < 2.5) {              // calibre plate: cotes de geneve
+    float ray = sin(az * 300.0) * 0.5 + 0.5;
+    float gui = sin(r * 122.0 + sin(az * 11.0) * 1.6) * 0.5 + 0.5;
+    float band2 = sin(r * 26.0) * 0.5 + 0.5;
+    tone = 0.03
+         + 0.10 * ray * (1.0 - smoothstep(0.30, 0.95, r))
+         + 0.11 * gui * smoothstep(0.58, 0.99, r)
+         + 0.05 * band2
+         + 0.15 * smoothstep(0.89, 1.0, r);
+  } else if (uMode < 1.5) {              // case: brushed steel with a polish highlight
+    float spec = pow(max(0.0, dot(reflect(-v, n), normalize(uLight))), 30.0);
+    tone = 0.18 + 0.12 * abs(n.z) + 0.38 * fres - 0.30 * spec;
+  } else if (uMode < 2.5) {              // calibre plate: cotes de geneve under perlage
     float s = sin(az * 13.0 + length(p) * 12.0);
-    tone = 0.07 + 0.10 * (s * 0.5 + 0.5) + 0.14 * fres;
+    float perl = sin(p.x * 130.0) * sin(p.y * 130.0);
+    tone = 0.09 + 0.07 * (s * 0.5 + 0.5) + 0.12 * fres + 0.05 * perl;
   } else if (uMode < 3.5) {              // wheels / barrel: radial rays
     float s = sin(az * 22.0);
     tone = 0.30 + 0.34 * (s * 0.5 + 0.5) + 0.10 * fres;
@@ -106,8 +114,10 @@ void main(){
     tone = 0.20 + 0.40 * f + 0.12 * fres;
   } else if (uMode < 6.5) {              // bridge: frosted, engraved
     tone = 0.40 + 0.10 * fres + 0.04 * sin(length(p) * 46.0);
-  } else {                               // cock / regulator plate
+  } else if (uMode < 7.5) {              // cock / regulator plate
     tone = 0.54 + 0.08 * fres;
+  } else {                                // bezel: coin edge
+    tone = 0.14 + 0.46 * abs(sin(az * 90.0)) + 0.22 * fres;
   }
 
   float e = engrave(gl_FragCoord.xy, tone);
@@ -236,6 +246,7 @@ const matCal = plateMat(2);
 const matWheel = plateMat(3);
 const matBridge = plateMat(6);
 const matCock = plateMat(7);
+const matBezel = plateMat(8, { uNoCut: { value: 1 } });
 const matCrystal = new THREE.ShaderMaterial({
   uniforms: { ...U, uOpacity: { value: 0 } },
   vertexShader: VERT_WORLD, fragmentShader: CRYSTAL_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide
@@ -253,30 +264,30 @@ const caseGeo = new THREE.LatheGeometry(caseProfile, 180);
 caseGeo.rotateX(Math.PI / 2);
 const caseMesh = new THREE.Mesh(caseGeo, matCase); watch.add(caseMesh);
 
-const bezel = new THREE.Mesh(new THREE.TorusGeometry(1.045, 0.032, 14, 180), matCase);
-bezel.position.z = 0.126; watch.add(bezel);
+const bezel = new THREE.Mesh(new THREE.TorusGeometry(1.072, 0.028, 14, 180), matBezel);
+bezel.position.z = 0.115; watch.add(bezel);
 
 const backPlate = new THREE.Mesh(disc(0.93, 0.02), matCase); backPlate.position.z = -0.172; watch.add(backPlate);
 
 /* lugs: rounded and tapered, not boxes */
 const lugShape = new THREE.Shape();
-lugShape.moveTo(-0.098, 0);
-lugShape.bezierCurveTo(-0.098, 0.20, -0.086, 0.32, -0.042, 0.385);
-lugShape.quadraticCurveTo(0, 0.408, 0.042, 0.385);
-lugShape.bezierCurveTo(0.086, 0.32, 0.098, 0.20, 0.098, 0);
+lugShape.moveTo(-0.112, 0);
+lugShape.bezierCurveTo(-0.108, 0.15, -0.084, 0.24, -0.048, 0.295);
+lugShape.quadraticCurveTo(0, 0.318, 0.048, 0.295);
+lugShape.bezierCurveTo(0.084, 0.24, 0.108, 0.15, 0.112, 0);
 lugShape.closePath();
 const lugGeo = new THREE.ExtrudeGeometry(lugShape, { depth: 0.115, bevelEnabled: true, bevelSize: 0.013, bevelThickness: 0.013, bevelSegments: 2, curveSegments: 12 });
-lugGeo.translate(0, 0, -0.0575);
+lugGeo.translate(0, 0, -0.115);
 const addLug = (x, y, rot) => { const l = new THREE.Mesh(lugGeo, matCase); l.position.set(x, y, 0); l.rotation.z = rot; watch.add(l); };
-addLug(-0.30, 0.94, -0.075); addLug(0.30, 0.94, 0.075);
-addLug(-0.30, -0.94, Math.PI + 0.075); addLug(0.30, -0.94, Math.PI - 0.075);
+addLug(-0.29, 0.92, -0.11); addLug(0.29, 0.92, 0.11);
+addLug(-0.29, -0.92, Math.PI + 0.11); addLug(0.29, -0.92, Math.PI - 0.11);
 
 /* strap: printed leather leaving the frame, stitch rows in the shader */
 const barGeo = new THREE.CylinderGeometry(0.013, 0.013, 0.62, 12);
 barGeo.rotateZ(Math.PI / 2);
-[[1.01], [-1.01]].forEach(([y]) => {
+[[0.97], [-0.97]].forEach(([y]) => {
   const bar = new THREE.Mesh(barGeo, matBrass);
-  bar.position.set(0, y, -0.02);
+  bar.position.set(0, y, -0.07);
   watch.add(bar);
 });
 
@@ -301,6 +312,24 @@ const crown = new THREE.Mesh(crownGeo, matCrown);
 crown.position.set(1.13, 0, 0); watch.add(crown);
 const tubeGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.10, 24); tubeGeo.rotateZ(Math.PI / 2);
 const crownTube = new THREE.Mesh(tubeGeo, matCase); crownTube.position.set(1.05, 0, 0); watch.add(crownTube);
+
+/* engraved outlines: a 1px ink line round every round part does the work of shading */
+const inkCircle = (r, x, y, z, seg = 96, op = 0.9) => {
+  const pts = [];
+  for (let i = 0; i <= seg; i++) { const a = i / seg * TAU; pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0)); }
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color: C.ink, transparent: true, opacity: op }));
+  l.position.set(x, y, z);
+  return l;
+};
+const inkArc = (r, a0, a1, x, y, z, seg = 64, op = 0.9) => {
+  const pts = [];
+  for (let i = 0; i <= seg; i++) { const a = a0 + (a1 - a0) * i / seg; pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0)); }
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color: C.ink, transparent: true, opacity: op }));
+  l.position.set(x, y, z);
+  return l;
+};
 
 /* ---------- dial: minute track, applied indices, printed text ---------- */
 const dial = new THREE.Mesh(new THREE.CircleGeometry(0.945, 200), matDial); dial.position.z = 0.152; watch.add(dial);
@@ -351,7 +380,7 @@ for (let i = 0; i < 12; i++) {
 
 /* printed dial text, generated on a canvas */
 const printMats = [], prints = [];
-function dialPrint(text, px, w, h, y) {
+function dialPrint(text, px, w, h, y, x = 0) {
   const cv = document.createElement('canvas'); cv.width = 384; cv.height = 96;
   const g = cv.getContext('2d');
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -366,7 +395,7 @@ function dialPrint(text, px, w, h, y) {
   printMats.push(mat);
   prints.push(null);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-  m.position.set(0, y, 0.1565);
+  m.position.set(x, y, 0.1565);
   watch.add(m);
   prints[prints.length - 1] = m;
   return m;
@@ -374,6 +403,25 @@ function dialPrint(text, px, w, h, y) {
 dialPrint('MERIDIAN', 52, 0.66, 0.165, 0.50);
 dialPrint('CAL. M-38', 40, 0.40, 0.100, 0.375);
 dialPrint('HAND-WOUND', 34, 0.46, 0.115, -0.46);
+
+/* power reserve at six, and the two words nobody photographs */
+const subRing = inkCircle(0.205, 0, -0.52, 0.1595, 96, 0.85);
+const subArc = inkArc(0.172, -2.05, 2.05, 0, -0.52, 0.1595, 72, 0.5);
+watch.add(subRing, subArc);
+for (let i = 0; i <= 4; i++) {
+  const a = -2.05 + (4.1 * i) / 4;
+  const t = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.026, 0.004), matInk);
+  t.position.set(Math.cos(a) * 0.148, -0.52 + Math.sin(a) * 0.148, 0.1595);
+  t.rotation.z = a + Math.PI / 2;
+  watch.add(t);
+}
+const reserveGeo = new THREE.BoxGeometry(0.010, 0.155, 0.005);
+reserveGeo.translate(0, 0.068, 0);
+const reserveHand = new THREE.Mesh(reserveGeo, matBrass);
+reserveHand.position.set(0, -0.52, 0.1665);
+watch.add(reserveHand);
+dialPrint('42H', 30, 0.13, 0.036, -0.36, 0);
+dialPrint('SWISS MADE', 26, 0.20, 0.032, -0.72, 0);
 
 /* ---------- hands: leaf shaped, applied, plus a beating seconds hand ---------- */
 function leafGeo(len, wid) {
@@ -386,10 +434,16 @@ function leafGeo(len, wid) {
   g.translate(0, 0.045, 0);
   return g;
 }
-const hourHand = new THREE.Mesh(leafGeo(0.40, 0.088), matInk); hourHand.position.z = 0.176; watch.add(hourHand);
-const minuteHand = new THREE.Mesh(leafGeo(0.64, 0.060), matInk); minuteHand.position.z = 0.190; watch.add(minuteHand);
-const secGeo = new THREE.BoxGeometry(0.010, 0.72, 0.005); secGeo.translate(0, 0.29, 0);
-const secondHand = new THREE.Mesh(secGeo, matBrass); secondHand.position.z = 0.202; watch.add(secondHand);
+const hourHand = new THREE.Mesh(leafGeo(0.40, 0.080), matInk); hourHand.position.z = 0.176; watch.add(hourHand);
+const minuteHand = new THREE.Mesh(leafGeo(0.70, 0.052), matInk); minuteHand.position.z = 0.190; watch.add(minuteHand);
+const secGeo = new THREE.BoxGeometry(0.009, 0.78, 0.005); secGeo.translate(0, 0.31, 0);
+const secondHand = new THREE.Mesh(secGeo, matBrass);
+const secWeight = new THREE.Mesh(new THREE.CircleGeometry(0.030, 20), matBrass);
+secWeight.position.set(0, -0.075, 0);
+const secGroup = new THREE.Group();
+secGroup.position.z = 0.202;
+secGroup.add(secondHand, secWeight);
+watch.add(secGroup);
 const hub = new THREE.Mesh(disc(0.043, 0.02), matBrass); hub.position.z = 0.207; watch.add(hub);
 
 /* calibre: mainplate with cotes de geneve, barrel, train, jewels, bridge */
@@ -437,16 +491,6 @@ const wheels = [];
   watch.add(j);
 });
 
-/* engraved outlines: a 1px ink line round every round part does the work of shading */
-const inkCircle = (r, x, y, z, seg = 96, op = 0.9) => {
-  const pts = [];
-  for (let i = 0; i <= seg; i++) { const a = i / seg * TAU; pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0)); }
-  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-    new THREE.LineBasicMaterial({ color: C.ink, transparent: true, opacity: op }));
-  l.position.set(x, y, z);
-  return l;
-};
-
 /* more of the movement: ratchet, click, regulator, screws */
 const calibreExtras = new THREE.Group();
 watch.add(calibreExtras);
@@ -471,6 +515,9 @@ watch.add(calibreExtras);
   [[0.62, 0.30], [0.20, -0.62], [-0.55, 0.15], [-0.15, 0.60], [0.60, -0.62], [-0.66, -0.34]].forEach(([x, y]) => {
     const sc = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 8), matBrass);
     sc.position.set(x, y, 0.026); calibreExtras.add(sc);
+    const chaton = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.008, 6, 32), matBrass);
+    chaton.position.set(x, y, 0.02); calibreExtras.add(chaton);
+    const seat = inkCircle(0.056, x, y, 0.018, 40, 0.7); calibreExtras.add(seat);
   });
 }
 
@@ -571,20 +618,20 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 
 const DEF = {
   cam: [0, 0, 5.6], tgt: [0, 0, 0], rot: 0,
-  dial: 1, calibre: 0, cut: 0, balance: 0, crystal: 0, press: 0, lume: 0, invert: 0, tape: 0,
+  dial: 1, calibre: 0, cut: 0, balance: 0, crystal: 0, press: 0, lume: 0, invert: 0, tape: 0, word: 0, dof: 0,
   sway: 0.05, tilt: 0.05, light: [-0.4, 0.7, 0.75], ca: 0.0012, dust: 0.2, strap: 0,
   top: [237, 230, 214], bot: [214, 205, 186]
 };
 const K = [
-  { cam: [0, 0, 8.6], tgt: [0, -0.30, 0], rot: 0, dial: 1 },
-  { cam: [0, 0, 11.4], tgt: [0, 0, 0], rot: 0.14, dial: 1, dust: 0.55, ca: 0.0022 },
+  { cam: [0, 0, 8.6], tgt: [0, -0.30, 0], rot: 0, dial: 1, word: 1 },
+  { cam: [0, 0, 11.4], tgt: [0, 0, 0], rot: 0.14, dial: 1, dof: 1, dust: 0.55, ca: 0.0022 },
   { cam: [0.82, 1.15, 7.9], tgt: [1.55, 0.02, 0.15], rot: 0.04, dial: 1 },
   { cam: [5.2, -2.1, 5.2], tgt: [-1.55, 0, 0], rot: 0.62, dial: 1, press: 1, strap: 0.95, ca: 0.0018, top: [226, 224, 220], bot: [196, 201, 206] },
   { cam: [0.70, -0.95, 8.2], tgt: [1.50, -0.02, -0.10], rot: 0.30, strap: 0, dial: 0, calibre: 1, cut: 1.05, ca: 0.0014, top: [240, 228, 204], bot: [214, 196, 166] },
   { cam: [3.60, -3.44, 5.9], tgt: [-1.45, -0.36, 0.05], rot: 0.32, strap: 0.30, dial: 0, calibre: 1, balance: 1, tape: 1 },
   { cam: [1.26, 2.40, 7.6], tgt: [1.50, 0.06, 0.14], rot: 0.18, dial: 1, crystal: 1, ca: 0.0014, top: [242, 238, 228], bot: [212, 214, 214] },
   { cam: [0, 0, 9.2], tgt: [-1.20, -0.1, 0], rot: 0, dial: 1, lume: 1, invert: 1, ca: 0.0012, dust: 0.35, top: [14, 22, 38], bot: [6, 10, 18] },
-  { cam: [0, 0, 8.6], tgt: [0, -0.30, 0], rot: 0, dial: 1 }
+  { cam: [0, 0, 8.6], tgt: [0, -0.30, 0], rot: 0, dial: 1, word: 1 }
 ];
 K.push({ ...K[LAST] });
 const KEYS = K.map((o, i) => ({ ...DEF, ...o, p: STOPS[i] }));
@@ -601,6 +648,29 @@ function sample(p) {
     else S[k] = lerp(va, vb, t);
   }
   S.seg = i; S.t = t;
+}
+
+/* the body is centred inside the gap in the wordmark, measured from the DOM */
+function heroFrame() {
+  const gapEl = $('#gap');
+  const g = gapEl ? gapEl.getBoundingClientRect() : null;
+  if (!g || !g.width) return { cam: [0, 0, 8.6], tgt: [0, -0.3, 0] };
+  const th = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const px = Math.max(60, g.width * 0.98);          /* case diameter on screen */
+  const d = (2.18 * innerHeight) / (2 * th * px);
+  const unit = (2 * d * th) / innerHeight;           /* world units per screen px */
+  const cx = g.left + g.width / 2 - W / 2;
+  const cy = g.top + g.height / 2 - H / 2;
+  const ox = -cx * unit, oy = cy * unit;
+  return { cam: [ox, oy, d], tgt: [ox, oy, 0] };
+}
+function applyHeroFrame() {
+  const h = heroFrame();
+  [0, LAST, KEYS.length - 1].forEach(i => {
+    if (!KEYS[i]) return;
+    KEYS[i].cam = h.cam.slice();
+    KEYS[i].tgt = h.tgt.slice();
+  });
 }
 
 /* =====================================================================
@@ -627,6 +697,22 @@ function makeInk(el, seed) {
     el.style.visibility = q >= 0.999 ? 'hidden' : 'visible';
   } };
 }
+
+const wordEl = $('#word'), dofEl = $('#dof');
+function splitLetters(el) {
+  [...el.childNodes].forEach(n => {
+    if (n.nodeType !== 3) return;
+    const frag = document.createDocumentFragment();
+    [...n.textContent].forEach(ch => {
+      const s = document.createElement('i');
+      s.textContent = ch === ' ' ? '\u00A0' : ch;
+      frag.appendChild(s);
+    });
+    n.replaceWith(frag);
+  });
+  [...el.querySelectorAll('i')].forEach((s, i) => { s.style.transitionDelay = (i * 26) + 'ms'; });
+}
+if (wordEl) splitLetters(wordEl);
 
 const chapters = $$('.ch').map(el => ({
   el, i: +el.dataset.ch,
@@ -793,6 +879,7 @@ function resize() {
   rt.setSize(Math.round(W * DPR), Math.round(H * DPR));
   postMat.uniforms.uRes.value.set(W * DPR, H * DPR);
   U.uCell.value = (NARROW ? 2.9 : 3.6) * DPR;
+  applyHeroFrame();
 }
 addEventListener('resize', resize);
 
@@ -881,10 +968,13 @@ function frame(now) {
   const showDial = S.dial > 0.02;
   dial.visible = ticks.visible = showDial;
   prints.forEach(p => { if (p) p.visible = showDial; });
+  subRing.visible = subArc.visible = reserveHand.visible = showDial;
+  const reserve = 0.74 - ((time * 0.0018) % 0.34);
+  reserveHand.rotation.z = -(1.95 - 3.9 * reserve);
   matInk.uniforms.uOpacity.value = S.dial;
   const lumePulse = 0.82 + 0.18 * Math.sin(time * 1.6);
   matLume.uniforms.uOpacity.value = S.dial * clamp(S.lume * 1.2, 0, 1) * (S.lume > 0.05 ? lumePulse : 1);
-  hourHand.visible = minuteHand.visible = secondHand.visible = hub.visible = showDial;
+  hourHand.visible = minuteHand.visible = secGroup.visible = hub.visible = showDial;
   lumeDots.forEach(d => { d.visible = S.lume > 0.02; });
   if (nightNow !== (S.invert > 0.5)) { nightNow = S.invert > 0.5; printMats.forEach(m => m.color.copy(nightNow ? C.lume : C.ink)); }
 
@@ -923,7 +1013,7 @@ function frame(now) {
   minuteHand.rotation.z = -(mins / 60) * TAU * setK;
   hourHand.rotation.z = -(hrs / 12) * TAU * setK;
   const beatSec = Math.floor(nowD.getSeconds() * 8 + nowD.getMilliseconds() / 125) / 8;
-  secondHand.rotation.z = -((beatSec % 60) / 60) * TAU * setK;
+  secGroup.rotation.z = -((beatSec % 60) / 60) * TAU * setK;
 
   /* balance: 4 Hz, 8 beats a second; hairspring breathes with it */
   const amp = REDUCE ? 0 : 2.5;
@@ -1011,6 +1101,16 @@ function updateDOM() {
     });
   }
 
+  /* the wordmark and the premise type, printed behind the body */
+  if (wordEl) {
+    wordEl.classList.toggle('on', loaded && S.word > 0.5);
+    wordEl.style.opacity = S.word > 0.01 ? (0.06 + 0.94 * S.word).toFixed(3) : '0';
+  }
+  if (dofEl) {
+    dofEl.classList.toggle('on', S.dof > 0.5);
+    dofEl.style.opacity = S.dof > 0.01 ? (0.10 + 0.90 * S.dof).toFixed(3) : '0';
+  }
+
   /* callouts */
   for (const pin of PINS) {
     const cv = vis(pin.ch);
@@ -1044,7 +1144,7 @@ function updateDOM() {
  * Start
  * ===================================================================== */
 resize();
-(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => resize());
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { resize(); applyHeroFrame(); });
 requestAnimationFrame(frame);
 /* safety: never let the loader hold the page hostage if rAF is throttled (background tab, exotic embed) */
 setTimeout(() => {

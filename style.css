@@ -36,6 +36,12 @@
 }
 
 *{box-sizing:border-box;margin:0;padding:0}
+/* a printed page has a thin, quiet scrollbar */
+html{scrollbar-width:thin;scrollbar-color:rgba(19,26,43,.28) transparent}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(19,26,43,.28)}
+body.night::-webkit-scrollbar-thumb{background:rgba(237,230,214,.28)}
 html{background:var(--paper)}
 body{
   background:var(--paper); color:var(--ink);
@@ -54,6 +60,33 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #track{height:1180vh}
 #bg{position:fixed;inset:0;z-index:0;background:radial-gradient(120% 90% at 50% 0%,var(--paper) 0%,var(--paper-2) 78%)}
 #behind{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+/* the name, printed behind the body; the watch itself is the gap in the middle */
+.word{
+  position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Fraunces';font-weight:600;font-optical-sizing:auto;
+  font-variation-settings:'opsz' 144,'SOFT' 0,'WONK' 1;
+  font-size:min(11.6vw,22vh);line-height:1;letter-spacing:-.035em;text-transform:uppercase;
+  color:var(--ink);white-space:nowrap;
+}
+.word .w-gap{display:inline-block;width:1.86em;height:1em}
+.word i{display:inline-block;font-style:normal;opacity:0;translate:0 .18em;
+  transition:opacity .8s var(--ease),translate .8s var(--ease)}
+.word.on i{opacity:1;translate:0 0}
+
+/* depth-of-field type: the premise, set as a printed block behind the body */
+.dof{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  opacity:0;font-family:'Fraunces';font-weight:600;font-optical-sizing:auto;
+  font-variation-settings:'opsz' 144,'SOFT' 0,'WONK' 1;
+  font-size:min(10.5vw,17vh);line-height:.92;letter-spacing:-.035em;text-transform:uppercase;color:var(--ink);
+  padding:0 4vw;text-align:center;
+}
+.dof span{display:block;opacity:0;translate:0 .35em;white-space:nowrap;transition:opacity .9s var(--ease),translate .9s var(--ease)}
+.dof.on span{opacity:1;translate:0 0}
+.dof.on span:nth-child(2){transition-delay:.14s}
+
 #gl{position:fixed;inset:0;width:100%;height:100%;z-index:2;display:block;touch-action:pan-y}
 #chapters{position:fixed;inset:0;z-index:3;pointer-events:none}
 #pins{position:fixed;inset:0;z-index:4;pointer-events:none}
@@ -103,7 +136,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .readout dd{font-family:'Fraunces';font-size:var(--t-name);font-weight:500;font-variation-settings:'opsz' 24;text-transform:none;letter-spacing:0}
 
 .kicker{position:absolute;left:50%;top:9vh;transform:translateX(-50%);text-align:center;color:var(--ink-2);line-height:1.6}
-.ch-hero .hero-title{position:absolute;left:50%;bottom:19vh;transform:translateX(-50%);white-space:nowrap}
+
 .ch-hero .hero-line{
   position:absolute;left:50%;bottom:13.5vh;transform:translateX(-50%);white-space:nowrap;
   font-size:var(--t-body);color:var(--ink-2);max-width:92vw;text-align:center;
@@ -250,6 +283,8 @@ body.loading .ld-n{animation:ldPulse 1.4s ease-in-out infinite}
   :root{--t-body:14.5px;--t-name:20px;--t-display:15vw}
   .bio,.chap{display:none}
   #behind .plate,.scrollhint{display:none}
+  .word{font-size:min(13.4vw,9vh)}
+  .dof{font-size:min(14vw,7.2vh)}
   .mark{font-size:var(--t-name)}
   .nav{gap:10px}
   .ch-hero .hero-line{max-width:80vw;padding:6px 10px 5px;line-height:1.4}
@@ -258,7 +293,6 @@ body.loading .ld-n{animation:ldPulse 1.4s ease-in-out infinite}
   .ch{padding:0 6vw;justify-content:flex-end;padding-bottom:12vh}
   .ch-dial,.ch-calibre,.ch-crystal,.ch-case,.ch-escapement,.ch-lume{padding-left:6vw;padding-right:6vw}
   .big{font-size:min(var(--t-display),8.4vh);margin-bottom:14px}
-  .ch-hero .hero-title{bottom:20vh;white-space:normal;width:92vw;text-align:center}
   .ch-hero .hero-line{white-space:normal;width:86vw;bottom:13vh}
   .kicker{top:11vh}
   .spec-card{width:88vw;bottom:4vh;padding:12px 12px 10px}
@@ -284,5 +318,7 @@ body.night #bg{background:#0E1626}
 body.night .cta-sm{background:#EDE6D6;color:#0E1626}
 body.night .cta-sm:hover{background:#B9F2C4}
 body.night .spec-card{background:#0E1626;color:#EDE6D6}
+body.night .pin .tx{background:rgba(237,230,214,.12);color:#EDE6D6}
+body.night #grain{opacity:.12}
 
 .noscript{padding:28px;font-family:'Fraunces';color:var(--ink);line-height:1.5}
