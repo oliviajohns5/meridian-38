@@ -858,3 +858,7 @@ function updateDOM() {
 resize();
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => resize());
 requestAnimationFrame(frame);
+/* safety: never let the loader hold the page hostage if rAF is throttled (background tab, exotic embed) */
+setTimeout(() => {
+  if (!loaded) { loaded = true; body.classList.remove('loading'); lenis?.start(); }
+}, 4000);
