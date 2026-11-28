@@ -240,6 +240,10 @@ body:not(.loading) #loader{opacity:0;visibility:hidden}
 .ld-k,.ld-s{color:var(--ink-2);letter-spacing:.14em}
 .ld-n{color:var(--ink);letter-spacing:.04em;font-size:var(--t-name)}
 .ld-n .pct{opacity:.45;margin-left:2px}
+/* the counter ticks even before the first frame is drawn, so the wait reads as work */
+@keyframes ldPulse{0%,100%{opacity:.35}50%{opacity:1}}
+body.loading .ld-n{animation:ldPulse 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){body.loading .ld-n{animation:none;opacity:1}}
 
 /* ---------- small screens ---------- */
 @media (max-width:760px){
