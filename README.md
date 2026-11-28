@@ -3,10 +3,7 @@
 **A hand-wound mechanical watch, presented as a printed engineering plate.**
 One 3D body — a calibre, a dial, a case, a balance wheel, a crystal — orbited by one camera path driven by scroll. Nine chapters, no scene swaps. Surfaces are drawn as **engraved line screens**, not rendered with dots or glow. Ivory stock, blueprint ink, brass signal, one inverted night plate.
 
-Live:
-
-- **Vercel** (production, full header set): https://meridian-38-teal.vercel.app/
-- **GitHub Pages** (mirror, no custom headers): https://oliviajohns5.github.io/meridian-38/
+Live: **https://meridian-38-teal.vercel.app/** — the only deployment (project `meridian-38`, team `oliviajohns56-8845s-projects`, GitHub-connected for auto-deploy). GitHub Pages and the temporary tunnel have been taken down.
 
 ![The dial chapter](docs/shots/dial.png)
 
