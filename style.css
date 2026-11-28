@@ -243,6 +243,10 @@ body:not(.loading) #loader{opacity:0;visibility:hidden}
 @media (max-width:760px){
   :root{--t-body:14.5px;--t-name:20px;--t-display:15vw}
   .bio,.chap{display:none}
+  #behind .plate,.scrollhint{display:none}
+  .mark{font-size:var(--t-name)}
+  .nav{gap:10px}
+  .ch-hero .hero-line{max-width:80vw;padding:6px 10px 5px;line-height:1.4}
   .corner{max-width:40vw}
   .c-tl,.c-tr{top:52px}
   .ch{padding:0 6vw;justify-content:flex-end;padding-bottom:12vh}

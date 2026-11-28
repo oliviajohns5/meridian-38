@@ -817,9 +817,8 @@ function updateDOM() {
     if (c.ink) c.ink.set(1 - sstep(0.06, 0.92, v));
     c.parts.forEach((e, k) => {
       const lv = sstep(0.22 + k * 0.06, 0.86, v);
-      const base = e.classList.contains('spec-card') || e.classList.contains('caliper') ? 'translateX(-50%) ' : '';
       e.style.opacity = lv.toFixed(3);
-      e.style.transform = base + `translateY(${((1 - lv) * 10).toFixed(1)}px)`;
+      e.style.translate = `0 ${((1 - lv) * 10).toFixed(1)}px`;   /* translate property, so transforms stay intact */
     });
   }
 
